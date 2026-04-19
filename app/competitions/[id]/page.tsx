@@ -32,13 +32,15 @@ export default function CompetitionDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [competition, setCompetition] = useState<Competition | null>(null);
-  const [linkedProject, setLinkedProject] = useState<Project | undefined>();
+  const [linkedProjects, setLinkedProjects] = useState<Project[]>([]);
 
   useEffect(() => {
     const c = getCompetition(id);
     if (!c) { router.replace('/competitions'); return; }
     setCompetition(c);
-    if (c.linkedProjectId) setLinkedProject(getProject(c.linkedProjectId));
+    setLinkedProjects(
+      (c.projectIds ?? []).map((pid) => getProject(pid)).filter(Boolean) as Project[]
+    );
   }, [id, router]);
 
   if (!competition) return null;
@@ -69,16 +71,10 @@ export default function CompetitionDetailPage() {
           <p className="text-sm text-brown-400 mt-1">{competition.organizer}</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Link
-            href={`/competitions/${id}/edit`}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm text-brown-600 bg-cream-100 hover:bg-cream-200 rounded-lg transition-colors"
-          >
+          <Link href={`/competitions/${id}/edit`} className="flex items-center gap-1.5 px-3 py-2 text-sm text-brown-600 bg-cream-100 hover:bg-cream-200 rounded-lg transition-colors">
             <Pencil className="w-3.5 h-3.5" /> Edit
           </Link>
-          <button
-            onClick={handleDelete}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm text-red-400 bg-red-50 hover:bg-red-100 rounded-lg transition-colors"
-          >
+          <button onClick={handleDelete} className="flex items-center gap-1.5 px-3 py-2 text-sm text-red-400 bg-red-50 hover:bg-red-100 rounded-lg transition-colors">
             <Trash2 className="w-3.5 h-3.5" /> Delete
           </button>
         </div>
@@ -112,32 +108,31 @@ export default function CompetitionDetailPage() {
       {competition.certificateUrl && (
         <div className="bg-white border border-cream-200 rounded-xl p-5">
           <h2 className="text-xs font-semibold text-brown-500 uppercase tracking-wide mb-3">Certificate</h2>
-          <a
-            href={competition.certificateUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 text-sm text-green-500 hover:text-green-400"
-          >
-            <ExternalLink className="w-4 h-4" />
-            View Certificate
+          <a href={competition.certificateUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-green-500 hover:text-green-400">
+            <ExternalLink className="w-4 h-4" /> View Certificate
           </a>
         </div>
       )}
 
-      {/* Linked Project */}
-      {linkedProject && (
+      {/* Linked Projects */}
+      {linkedProjects.length > 0 && (
         <div className="bg-white border border-cream-200 rounded-xl p-5">
-          <h2 className="text-xs font-semibold text-brown-500 uppercase tracking-wide mb-3">Linked Project</h2>
-          <Link
-            href={`/projects/${linkedProject.id}`}
-            className="flex items-center gap-3 p-3 bg-cream-50 rounded-lg hover:bg-cream-100 transition-colors"
-          >
-            <FolderOpen className="w-4 h-4 text-brown-300 shrink-0" />
-            <div>
-              <p className="text-sm font-medium text-brown-700">{linkedProject.name}</p>
-              <p className="text-xs text-brown-400 capitalize">{linkedProject.projectType} · {linkedProject.domain.toUpperCase()}</p>
-            </div>
-          </Link>
+          <h2 className="text-xs font-semibold text-brown-500 uppercase tracking-wide mb-3">
+            Linked Projects ({linkedProjects.length})
+          </h2>
+          <div className="space-y-2">
+            {linkedProjects.map((p) => (
+              <Link key={p.id} href={`/projects/${p.id}`} className="flex items-center gap-3 p-3 bg-cream-50 rounded-lg hover:bg-cream-100 transition-colors">
+                <FolderOpen className="w-4 h-4 text-brown-300 shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-brown-700">{p.name}</p>
+                  <p className="text-xs text-brown-400">
+                    {p.labels.length > 0 ? p.labels.map((l) => l.toUpperCase()).join(' · ') : 'No labels'} · {p.projectType}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
       )}
     </div>

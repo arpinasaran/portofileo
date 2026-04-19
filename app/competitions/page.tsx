@@ -24,41 +24,31 @@ export default function CompetitionsPage() {
   const [filterLevel, setFilterLevel] = useState('');
   const [filterDomain, setFilterDomain] = useState('');
 
-  function load() {
-    setCompetitions(getCompetitions());
-  }
-
-  useEffect(() => {
-    load();
-  }, []);
+  function load() { setCompetitions(getCompetitions()); }
+  useEffect(() => { load(); }, []);
 
   function handleDelete(id: string, name: string) {
-    if (confirm(`Delete "${name}"?`)) {
-      deleteCompetition(id);
-      load();
-    }
+    if (confirm(`Delete "${name}"?`)) { deleteCompetition(id); load(); }
   }
 
   const filtered = competitions
-    .filter((c) => c.name.toLowerCase().includes(search.toLowerCase()) || c.organizer.toLowerCase().includes(search.toLowerCase()))
+    .filter((c) =>
+      c.name.toLowerCase().includes(search.toLowerCase()) ||
+      c.organizer.toLowerCase().includes(search.toLowerCase())
+    )
     .filter((c) => !filterLevel || c.level === filterLevel)
     .filter((c) => !filterDomain || c.domain === filterDomain)
     .sort((a, b) => b.date.localeCompare(a.date));
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-brown-700">Competitions</h1>
           <p className="text-sm text-brown-400 mt-1">{competitions.length} competition{competitions.length !== 1 ? 's' : ''} total</p>
         </div>
-        <Link
-          href="/competitions/new"
-          className="flex items-center gap-2 px-4 py-2.5 bg-green-500 hover:bg-green-400 text-white text-sm font-medium rounded-lg transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          New Competition
+        <Link href="/competitions/new" className="flex items-center gap-2 px-4 py-2.5 bg-green-500 hover:bg-green-400 text-white text-sm font-medium rounded-lg transition-colors">
+          <Plus className="w-4 h-4" /> New Competition
         </Link>
       </div>
 
@@ -73,21 +63,13 @@ export default function CompetitionsPage() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <select
-          className="px-3 py-2 text-sm border border-cream-200 rounded-lg bg-white text-brown-600 focus:outline-none focus:ring-2 focus:ring-green-300"
-          value={filterLevel}
-          onChange={(e) => setFilterLevel(e.target.value)}
-        >
+        <select className="px-3 py-2 text-sm border border-cream-200 rounded-lg bg-white text-brown-600 focus:outline-none focus:ring-2 focus:ring-green-300" value={filterLevel} onChange={(e) => setFilterLevel(e.target.value)}>
           <option value="">All Levels</option>
           <option value="campus">Campus</option>
           <option value="national">National</option>
           <option value="international">International</option>
         </select>
-        <select
-          className="px-3 py-2 text-sm border border-cream-200 rounded-lg bg-white text-brown-600 focus:outline-none focus:ring-2 focus:ring-green-300"
-          value={filterDomain}
-          onChange={(e) => setFilterDomain(e.target.value)}
-        >
+        <select className="px-3 py-2 text-sm border border-cream-200 rounded-lg bg-white text-brown-600 focus:outline-none focus:ring-2 focus:ring-green-300" value={filterDomain} onChange={(e) => setFilterDomain(e.target.value)}>
           <option value="">All Domains</option>
           <option value="ai">AI</option>
           <option value="swe">SWE</option>
@@ -101,19 +83,17 @@ export default function CompetitionsPage() {
       {filtered.length === 0 ? (
         <div className="bg-white border border-cream-200 rounded-xl p-12 text-center">
           <Trophy className="w-8 h-8 text-brown-200 mx-auto mb-3" />
-          <p className="text-sm text-brown-400">
-            {competitions.length === 0 ? 'No competitions yet.' : 'No competitions match your filters.'}
-          </p>
+          <p className="text-sm text-brown-400">{competitions.length === 0 ? 'No competitions yet.' : 'No competitions match your filters.'}</p>
           {competitions.length === 0 && (
-            <Link href="/competitions/new" className="mt-3 inline-block text-xs text-green-500 font-medium hover:underline">
-              Add your first competition →
-            </Link>
+            <Link href="/competitions/new" className="mt-3 inline-block text-xs text-green-500 font-medium hover:underline">Add your first competition →</Link>
           )}
         </div>
       ) : (
         <div className="space-y-3">
           {filtered.map((c) => {
-            const linkedProject = c.linkedProjectId ? getProject(c.linkedProjectId) : undefined;
+            const linkedProjects = (c.projectIds ?? [])
+              .map((pid) => getProject(pid))
+              .filter(Boolean);
             return (
               <div key={c.id} className="bg-white border border-cream-200 rounded-xl p-5 hover:border-green-200 transition-colors">
                 <div className="flex items-start justify-between gap-4">
@@ -129,12 +109,14 @@ export default function CompetitionsPage() {
                       {c.name}
                     </Link>
                     <p className="text-sm text-brown-400 mt-0.5">{c.organizer}</p>
-                    {linkedProject && (
-                      <div className="flex items-center gap-1.5 mt-2">
-                        <FolderOpen className="w-3 h-3 text-brown-300" />
-                        <Link href={`/projects/${linkedProject.id}`} className="text-xs text-brown-400 hover:text-green-500">
-                          {linkedProject.name}
-                        </Link>
+                    {linkedProjects.length > 0 && (
+                      <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                        <FolderOpen className="w-3 h-3 text-brown-300 shrink-0" />
+                        {linkedProjects.map((p) => p && (
+                          <Link key={p.id} href={`/projects/${p.id}`} className="text-xs text-brown-400 hover:text-green-500">
+                            {p.name}
+                          </Link>
+                        ))}
                       </div>
                     )}
                   </div>

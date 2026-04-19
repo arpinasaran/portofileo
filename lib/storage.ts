@@ -37,12 +37,7 @@ export function updateProject(id: string, data: Omit<Project, 'id' | 'createdAt'
   const projects = getProjects();
   const idx = projects.findIndex((p) => p.id === id);
   if (idx === -1) return null;
-  const updated: Project = {
-    ...projects[idx],
-    ...data,
-    id,
-    updatedAt: new Date().toISOString(),
-  };
+  const updated: Project = { ...projects[idx], ...data, id, updatedAt: new Date().toISOString() };
   projects[idx] = updated;
   localStorage.setItem(KEYS.projects, JSON.stringify(projects));
   return updated;
@@ -51,6 +46,12 @@ export function updateProject(id: string, data: Omit<Project, 'id' | 'createdAt'
 export function deleteProject(id: string): void {
   const projects = getProjects().filter((p) => p.id !== id);
   localStorage.setItem(KEYS.projects, JSON.stringify(projects));
+  // Remove this project from all competitions
+  const competitions = getCompetitions().map((c) => ({
+    ...c,
+    projectIds: c.projectIds.filter((pid) => pid !== id),
+  }));
+  localStorage.setItem(KEYS.competitions, JSON.stringify(competitions));
 }
 
 // --- Competitions ---
@@ -69,6 +70,11 @@ export function getCompetition(id: string): Competition | undefined {
   return getCompetitions().find((c) => c.id === id);
 }
 
+/** All competitions that include a given project */
+export function getCompetitionsForProject(projectId: string): Competition[] {
+  return getCompetitions().filter((c) => c.projectIds.includes(projectId));
+}
+
 export function saveCompetition(data: Omit<Competition, 'id' | 'createdAt' | 'updatedAt'>): Competition {
   const competitions = getCompetitions();
   const now = new Date().toISOString();
@@ -81,12 +87,7 @@ export function updateCompetition(id: string, data: Omit<Competition, 'id' | 'cr
   const competitions = getCompetitions();
   const idx = competitions.findIndex((c) => c.id === id);
   if (idx === -1) return null;
-  const updated: Competition = {
-    ...competitions[idx],
-    ...data,
-    id,
-    updatedAt: new Date().toISOString(),
-  };
+  const updated: Competition = { ...competitions[idx], ...data, id, updatedAt: new Date().toISOString() };
   competitions[idx] = updated;
   localStorage.setItem(KEYS.competitions, JSON.stringify(competitions));
   return updated;

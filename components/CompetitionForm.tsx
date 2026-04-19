@@ -2,7 +2,7 @@
 
 import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Competition, CompetitionLevel } from '@/lib/types';
+import { Competition, CompetitionLevel, CompetitionDomain } from '@/lib/types';
 import { getProjects } from '@/lib/storage';
 
 type FormData = Omit<Competition, 'id' | 'createdAt' | 'updatedAt'>;
@@ -22,7 +22,7 @@ const defaultValues: FormData = {
   result: '',
   award: '',
   certificateUrl: '',
-  linkedProjectId: '',
+  projectIds: [],
   descriptionShort: '',
 };
 
@@ -43,6 +43,11 @@ export default function CompetitionForm({ initial, onSubmit, submitLabel = 'Save
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
+  function toggleProject(id: string) {
+    const current = form.projectIds;
+    set('projectIds', current.includes(id) ? current.filter((p) => p !== id) : [...current, id]);
+  }
+
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     onSubmit(form);
@@ -56,35 +61,17 @@ export default function CompetitionForm({ initial, onSubmit, submitLabel = 'Save
 
         <div>
           <label className={labelClass}>Competition Name *</label>
-          <input
-            className={inputClass}
-            required
-            value={form.name}
-            onChange={(e) => set('name', e.target.value)}
-            placeholder="e.g. Gemastik XVII — Data Mining"
-          />
+          <input className={inputClass} required value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Gemastik XVII — Data Mining" />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className={labelClass}>Organizer *</label>
-            <input
-              className={inputClass}
-              required
-              value={form.organizer}
-              onChange={(e) => set('organizer', e.target.value)}
-              placeholder="e.g. Kemdikbud"
-            />
+            <input className={inputClass} required value={form.organizer} onChange={(e) => set('organizer', e.target.value)} placeholder="e.g. Kemdikbud" />
           </div>
           <div>
             <label className={labelClass}>Date *</label>
-            <input
-              type="date"
-              className={inputClass}
-              required
-              value={form.date}
-              onChange={(e) => set('date', e.target.value)}
-            />
+            <input type="date" className={inputClass} required value={form.date} onChange={(e) => set('date', e.target.value)} />
           </div>
         </div>
 
@@ -99,7 +86,7 @@ export default function CompetitionForm({ initial, onSubmit, submitLabel = 'Save
           </div>
           <div>
             <label className={labelClass}>Domain</label>
-            <select className={selectClass} value={form.domain} onChange={(e) => set('domain', e.target.value as FormData['domain'])}>
+            <select className={selectClass} value={form.domain} onChange={(e) => set('domain', e.target.value as CompetitionDomain)}>
               <option value="ai">AI</option>
               <option value="swe">SWE</option>
               <option value="design">Design</option>
@@ -117,79 +104,68 @@ export default function CompetitionForm({ initial, onSubmit, submitLabel = 'Save
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className={labelClass}>Result *</label>
-            <input
-              className={inputClass}
-              required
-              value={form.result}
-              onChange={(e) => set('result', e.target.value)}
-              placeholder="e.g. 1st Place, Top 10, Finalis"
-            />
+            <input className={inputClass} required value={form.result} onChange={(e) => set('result', e.target.value)} placeholder="e.g. 1st Place, Top 10, Finalis" />
           </div>
           <div>
             <label className={labelClass}>Award</label>
-            <input
-              className={inputClass}
-              value={form.award ?? ''}
-              onChange={(e) => set('award', e.target.value)}
-              placeholder="e.g. Gold Medal"
-            />
+            <input className={inputClass} value={form.award ?? ''} onChange={(e) => set('award', e.target.value)} placeholder="e.g. Gold Medal" />
           </div>
         </div>
 
         <div>
           <label className={labelClass}>Certificate URL</label>
-          <input
-            type="url"
-            className={inputClass}
-            value={form.certificateUrl ?? ''}
-            onChange={(e) => set('certificateUrl', e.target.value)}
-            placeholder="https://..."
-          />
+          <input type="url" className={inputClass} value={form.certificateUrl ?? ''} onChange={(e) => set('certificateUrl', e.target.value)} placeholder="https://..." />
         </div>
       </section>
 
-      {/* Linked Project */}
-      <section className="bg-white border border-cream-200 rounded-xl p-5 space-y-4">
-        <h2 className="text-sm font-semibold text-brown-600 uppercase tracking-wide">Linked Project</h2>
+      {/* Linked Projects (many-to-many) */}
+      <section className="bg-white border border-cream-200 rounded-xl p-5 space-y-3">
+        <h2 className="text-sm font-semibold text-brown-600 uppercase tracking-wide">Linked Projects</h2>
+        <p className="text-xs text-brown-400">Pilih semua project yang dipakai di lomba ini</p>
 
-        <div>
-          <label className={labelClass}>Project (optional)</label>
-          <select
-            className={selectClass}
-            value={form.linkedProjectId ?? ''}
-            onChange={(e) => set('linkedProjectId', e.target.value || undefined)}
-          >
-            <option value="">— None —</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
-        </div>
+        {projects.length === 0 ? (
+          <p className="text-sm text-brown-300 italic">Belum ada project. Tambah project dulu.</p>
+        ) : (
+          <div className="space-y-2">
+            {projects.map((p) => {
+              const checked = form.projectIds.includes(p.id);
+              return (
+                <label
+                  key={p.id}
+                  className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                    checked ? 'border-green-300 bg-green-50' : 'border-cream-200 hover:border-green-200'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    className="w-4 h-4 accent-green-500"
+                    checked={checked}
+                    onChange={() => toggleProject(p.id)}
+                  />
+                  <div>
+                    <p className="text-sm font-medium text-brown-700">{p.name}</p>
+                    <p className="text-xs text-brown-400">
+                      {p.labels.length > 0 ? p.labels.map((l) => l.toUpperCase()).join(' · ') : 'No labels'} · {p.projectType}
+                    </p>
+                  </div>
+                </label>
+              );
+            })}
+          </div>
+        )}
 
         <div>
           <label className={labelClass}>Notes</label>
-          <input
-            className={inputClass}
-            value={form.descriptionShort ?? ''}
-            onChange={(e) => set('descriptionShort', e.target.value)}
-            placeholder="Brief notes about this competition"
-          />
+          <input className={inputClass} value={form.descriptionShort ?? ''} onChange={(e) => set('descriptionShort', e.target.value)} placeholder="Brief notes about this competition" />
         </div>
       </section>
 
       {/* Actions */}
       <div className="flex items-center gap-3 pt-2">
-        <button
-          type="submit"
-          className="px-5 py-2.5 bg-green-500 hover:bg-green-400 text-white text-sm font-medium rounded-lg transition-colors"
-        >
+        <button type="submit" className="px-5 py-2.5 bg-green-500 hover:bg-green-400 text-white text-sm font-medium rounded-lg transition-colors">
           {submitLabel}
         </button>
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="px-5 py-2.5 bg-cream-100 hover:bg-cream-200 text-brown-600 text-sm font-medium rounded-lg transition-colors"
-        >
+        <button type="button" onClick={() => router.back()} className="px-5 py-2.5 bg-cream-100 hover:bg-cream-200 text-brown-600 text-sm font-medium rounded-lg transition-colors">
           Cancel
         </button>
       </div>

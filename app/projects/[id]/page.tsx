@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { getProject, deleteProject, getCompetitions } from '@/lib/storage';
+import { getProject, deleteProject, getCompetitionsForProject } from '@/lib/storage';
 import { Project, Competition } from '@/lib/types';
-import { Pencil, Trash2, ArrowLeft, GitBranch, Globe, FileText, Trophy, Users, Calendar } from 'lucide-react';
+import { Pencil, Trash2, ArrowLeft, GitBranch, Globe, FileText, Trophy, Users, Calendar, Star } from 'lucide-react';
 
 const statusLabel: Record<string, string> = {
   in_progress: 'In Progress',
@@ -21,11 +21,34 @@ const statusColor: Record<string, string> = {
   archived: 'bg-cream-100 text-brown-300',
 };
 
+const typeLabel: Record<string, string> = {
+  personal: 'Personal',
+  research: 'Research',
+  work: 'Work',
+  school: 'Tugas Sekolah',
+};
+
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-4">
       <span className="text-xs text-brown-400 w-28 shrink-0 pt-0.5">{label}</span>
       <span className="text-sm text-brown-700">{children}</span>
+    </div>
+  );
+}
+
+function RatingRow({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-sm text-brown-500">{label}</span>
+      <div className="flex items-center gap-1">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <Star
+            key={n}
+            className={`w-4 h-4 ${n <= value ? 'fill-green-400 text-green-400' : 'text-cream-200'}`}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -40,7 +63,7 @@ export default function ProjectDetailPage() {
     const p = getProject(id);
     if (!p) { router.replace('/projects'); return; }
     setProject(p);
-    setLinkedComps(getCompetitions().filter((c) => c.linkedProjectId === id));
+    setLinkedComps(getCompetitionsForProject(id));
   }, [id, router]);
 
   if (!project) return null;
@@ -52,9 +75,10 @@ export default function ProjectDetailPage() {
     }
   }
 
+  const hasRatings = project.ratings && (project.ratings.confidence || project.ratings.complexity || project.ratings.completeness);
+
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      {/* Back */}
       <Link href="/projects" className="flex items-center gap-1.5 text-sm text-brown-400 hover:text-brown-600 w-fit">
         <ArrowLeft className="w-4 h-4" /> Back to Projects
       </Link>
@@ -62,11 +86,11 @@ export default function ProjectDetailPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-2">
+          <div className="flex items-center gap-2 flex-wrap mb-2">
             <span className={`text-xs font-medium px-2 py-0.5 rounded ${statusColor[project.status]}`}>
               {statusLabel[project.status]}
             </span>
-            <span className="text-xs text-brown-300 capitalize">{project.projectType}</span>
+            <span className="text-xs text-brown-300">{typeLabel[project.projectType]}</span>
             {project.isCompetition && (
               <span className="flex items-center gap-1 text-xs text-brown-400">
                 <Trophy className="w-3 h-3" /> Competition
@@ -77,18 +101,21 @@ export default function ProjectDetailPage() {
           {project.descriptionShort && (
             <p className="text-sm text-brown-400 mt-2">{project.descriptionShort}</p>
           )}
+          {project.labels.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-3">
+              {project.labels.map((l) => (
+                <span key={l} className="text-xs font-medium px-2 py-0.5 bg-green-100 text-green-600 rounded">
+                  {l.toUpperCase()}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Link
-            href={`/projects/${id}/edit`}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm text-brown-600 bg-cream-100 hover:bg-cream-200 rounded-lg transition-colors"
-          >
+          <Link href={`/projects/${id}/edit`} className="flex items-center gap-1.5 px-3 py-2 text-sm text-brown-600 bg-cream-100 hover:bg-cream-200 rounded-lg transition-colors">
             <Pencil className="w-3.5 h-3.5" /> Edit
           </Link>
-          <button
-            onClick={handleDelete}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm text-red-400 bg-red-50 hover:bg-red-100 rounded-lg transition-colors"
-          >
+          <button onClick={handleDelete} className="flex items-center gap-1.5 px-3 py-2 text-sm text-red-400 bg-red-50 hover:bg-red-100 rounded-lg transition-colors">
             <Trash2 className="w-3.5 h-3.5" /> Delete
           </button>
         </div>
@@ -96,10 +123,6 @@ export default function ProjectDetailPage() {
 
       {/* Details */}
       <div className="bg-white border border-cream-200 rounded-xl p-5 space-y-3">
-        <InfoRow label="Domain">
-          {project.domain.toUpperCase()}
-          {project.aiSubdomain ? ` · ${project.aiSubdomain.toUpperCase()}` : ''}
-        </InfoRow>
         <InfoRow label="Period">
           <span className="flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-brown-300" />
@@ -116,6 +139,16 @@ export default function ProjectDetailPage() {
           <InfoRow label="Outcome">{project.outcomeMetric}</InfoRow>
         )}
       </div>
+
+      {/* Self Rating */}
+      {hasRatings && (
+        <div className="bg-white border border-cream-200 rounded-xl p-5 space-y-3">
+          <h2 className="text-xs font-semibold text-brown-500 uppercase tracking-wide">Self Rating</h2>
+          <RatingRow label="Confidence" value={project.ratings.confidence} />
+          <RatingRow label="Complexity" value={project.ratings.complexity} />
+          <RatingRow label="Completeness" value={project.ratings.completeness} />
+        </div>
+      )}
 
       {/* Tech Stack */}
       {project.techStack.length > 0 && (
